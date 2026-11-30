@@ -25,15 +25,15 @@ En todo el proyecto la IA también se usó para **explicar conceptos** (para la 
 |---|---|---|
 | DEVOPS-21 assessment | Análisis del código de Tero y redacción del documento | Se levantó Tero con `docker compose` y se corrió Gitleaks sobre el historial |
 | DEVOPS-17 ADR-001 | Comparación de estrategias y redacción | Revisión del autor contra la letra y lo visto en clase |
-| DEVOPS-22, 23, 24, 30 | Dockerfiles multi-stage, `.dockerignore`, compose sin puertos, sacar secretos | `docker compose up` local, tamaños antes/después, revisión en los PRs #7 a #9 |
+| DEVOPS-22, 23, 24, 30 | Dockerfiles multi-stage, `.dockerignore`, compose sin puertos, sacar secretos | `docker compose up` local y revisión en los PRs #7 a #9 |
 | DEVOPS-25, 31, 32, 34, 38 | Workflow de CI, tests unitarios, configuración de las herramientas de seguridad y calidad | Runs del pipeline (incluido un run que falla a propósito con Gitleaks), quality gate de SonarCloud en verde |
 | DEVOPS-41 a 45, 36, 26, 33, 35 | Módulos de Terraform, pipeline de Terraform, Checkov, ECR, Trivy image, secretos | `terraform test` sin AWS, `plan` en cada PR, `apply` real en dev, `terraform state pull` sin contraseñas |
 | DEVOPS-27, 28, 29, 39 | CD a ECS, promoción entre ambientes, gates por SHA, colección de Newman | Promoción real de `b92e060` dev → test → prod con aprobación; Newman verde contra cada ambiente |
 | DEVOPS-47, 48, 49, 50, 51 | Logs JSON, dashboard, alarmas y runbooks | Prueba con `LabRole` en el lab, consultas en Logs Insights, alarma disparada a propósito (mail de ALARM y de OK) |
 | DEVOPS-46 | Lambda de alertas de ECR y sus tests | Tests unitarios en el pipeline y prueba real con una imagen vulnerable (mail recibido) |
 | DEVOPS-37, 40 | Informes de seguridad y calidad, remediaciones | Re-escaneo de Trivy y ECR después de cada remediación; números de SonarCloud tomados de la consola por el autor |
-| DEVOPS-52 a 55 | README, diagramas, ADRs, lecciones aprendidas, runbook y workflow de rollback | Diagramas renderizados con mermaid-cli; revisión del autor; rollback practicado en dev |
-| DEVOPS-12 (Jira) | Script `jira_art.py` para cargar el backlog y la asignación a sprints | Tablero revisado a mano; capturas de inicio y cierre |
+| DEVOPS-52 a 55 | README, diagramas, ADRs, lecciones aprendidas, runbook y workflow de rollback | Diagramas renderizados con mermaid-cli; revisión del autor; workflow de rollback probado en dev |
+| DEVOPS-12 (Jira) | Armado del backlog (épicas, tareas) y la asignación a sprints | Tablero revisado a mano; capturas de inicio y cierre |
 
 ## Errores de la IA y cómo se detectaron
 
@@ -48,5 +48,5 @@ La IA se equivocó varias veces. Todos estos errores los frenó el pipeline o un
 
 - La IA propone, escribe y explica; **el autor revisa, decide, mergea y puede justificar cada cambio** en la defensa.
 - Nada se da por bueno sin una prueba real: el pipeline, un `terraform plan`/`apply`, una corrida de Newman, una alarma disparada o una captura.
-- Las credenciales nunca se compartieron con la IA más allá de la sesión del lab, y ninguna quedó en el repo, en los PRs ni en la memoria del proyecto.
+- Ninguna credencial quedó en el repo, en los PRs ni en la memoria del proyecto de Claude. Las credenciales temporales del lab, si se pegaron en el chat para diagnosticar, vencen solas a las pocas horas.
 - Cada cambio de la IA está identificado en git (trailer `Co-Authored-By: Claude` en los commits desde el Sprint 3) y pasó por un PR revisado.
