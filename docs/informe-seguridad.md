@@ -1,6 +1,6 @@
 # Informe de seguridad: hallazgos, remediaciones y excepciones (DEVOPS-37)
 
-> Fecha de corte: 27/11/2026. Cubre los dos repositorios: `tero-app` (código, dependencias e imágenes) y `tero-infra` (Terraform y AWS).
+> Fecha de corte: 29/11/2026. Cubre los dos repositorios: `tero-app` (código, dependencias e imágenes) y `tero-infra` (Terraform y AWS).
 > Cada herramienta tiene su documento con el detalle; este informe junta los resultados y explica qué se hizo con cada hallazgo.
 
 ## 1. Resumen
@@ -13,7 +13,7 @@
 | Trivy image | La imagen final: sistema operativo base, runtime y dependencias | CI de tero-app, antes del push a ECR | 107 CRITICAL/HIGH en las imágenes base | 0 (1 excepción con fecha de revisión) |
 | SonarCloud | Bugs, vulnerabilidades y *security hotspots* del código nuevo | CI de tero-app (PRs y `develop`) | Quality gate *Sonar way* | Gate en verde en todos los PRs |
 | Checkov (IaC) | Terraform contra buenas prácticas de seguridad de AWS | CI de tero-infra | 52 controles fallidos (22 reglas) en la primera corrida | 0 fallidos: 2 corregidos, el resto con excepción justificada en el código |
-| Escaneo de ECR + Lambda | Cada imagen publicada, con la base de vulnerabilidades de AWS | AWS: EventBridge → Lambda → SNS (mail) | n/a (control de detección, no de bloqueo) | Activo en `global/` |
+| Escaneo de ECR + Lambda | Cada imagen publicada, con la base de vulnerabilidades de AWS | AWS: EventBridge → Lambda → SNS (mail) | 29/11: 1 CRITICAL y 4 HIGH en ui, admin y checkout, y 13 HIGH en cart, que Trivy no reportaba | ui, admin y checkout en 0 (PR #37); cart con 13 HIGH sin parche (excepción) |
 
 Todas las herramientas de CI son **gates**: si encuentran algo nuevo por encima del umbral, el pipeline falla y no se publica ninguna imagen ni se aplica ningún cambio de infraestructura. Los umbrales y su justificación están en [quality-gates.md](quality-gates.md).
 
@@ -109,6 +109,7 @@ Una excepción es un hallazgo que se acepta a conciencia. Todas están **en el c
 | Gitleaks | Commit `56fd8cb` | Secretos del commit inicial, ya rotados (sección 2) | Permanente: el valor no sirve |
 | Gitleaks | `src/checkout/.yarn/releases/` | Binario de Yarn: el `apiKey:"..."` es código de Yarn, no una credencial | Permanente |
 | Gitleaks | `sonar.projectKey` | Es el id **público** del proyecto en SonarCloud; el token real está en GitHub Secrets | Permanente |
+| Escaneo de ECR | 13 HIGH en la imagen de cart (`sqlite3`, `krb5`, `util-linux` de Debian 12) | Debian todavía no publicó la versión corregida: la imagen ya aplica `apt-get upgrade` en cada build, así que en cuanto salga el parche entra solo. Trivy no las muestra porque usa `--ignore-unfixed`. Cart no usa Kerberos ni SQLite: son librerías del sistema base que la app no llama | **07/12/2026**: volver a mirar el escaneo de ECR de la última imagen de cart |
 | Trivy image | CVE-2026-84782 (`libssl3` en `distroless/base-debian12`, catalog) | Debian publicó el parche pero Google no reconstruyó la imagen, y distroless no permite instalar paquetes. Catalog no usa TLS | **01/12/2026**: sacarla en cuanto la imagen base traiga la versión corregida |
 | Semgrep | `prefer-json-notation` en 4 `HEALTHCHECK` | El `\|\| exit 1` necesita un shell; en forma JSON no funciona | Permanente |
 | Semgrep | `missing-template-string-indicator` en `admin/src/app.ts` | Falso positivo: `'{}'` es un array vacío de Postgres, no un template de JS | Permanente |
@@ -121,6 +122,17 @@ Una excepción es un hallazgo que se acepta a conciencia. Todas están **en el c
 Los gates del CI miran la imagen **cuando se construye**. Pero una CVE nueva se puede publicar después, con la imagen ya en ECR y camino a prod. Para eso, cada imagen que llega a ECR se escanea con la base de vulnerabilidades de AWS (*scan on push*). El evento dispara una Lambda (`tero-alertas-escaneo-ecr`) que, si hay CRITICAL o HIGH, manda un mail por SNS (`tero-seguridad`) con la imagen, el SHA y las primeras 10 CVE. Detalle en `tero-infra/docs/seguridad/alertas-escaneo-ecr.md`.
 
 Son dos opiniones independientes (Trivy y ECR, con bases distintas) sobre la **misma imagen**, que es la que se promueve sin reconstruir de dev a test y prod.
+
+**Prueba real (29/11/2026).** Primero se probó con una imagen vieja en un repositorio temporal (17 CRITICAL y 101 HIGH, llegó el mail). Media hora después la Lambda avisó sobre las **imágenes reales** de Tero (`caf3eec`, merge del PR #33), con hallazgos que **Trivy no reportaba** sobre la misma imagen base:
+
+| Imagen | Aviso de ECR | Qué se hizo | Resultado |
+|---|---|---|---|
+| ui, admin, checkout (`node:22.23.5-alpine3.24`) | 1 CRITICAL en `zlib` (CVE-2026-4738), 4 HIGH en `openssl` 3.5.9-r0 | PR #37: `apk upgrade --no-cache` en la etapa final, igual que el `apt-get upgrade` de cart | Imágenes de `87af72b`: **0 hallazgos** en el escaneo de ECR |
+| cart (Debian 12) | 13 HIGH en `sqlite3`, `krb5`, `util-linux` | Sin parche publicado: excepción con fecha de revisión (sección 5) | Sigue en 13 HIGH, 20 MEDIUM, 4 LOW |
+
+Es el caso para el que se agregó la segunda opinión: un escáner solo es tan bueno como su base de vulnerabilidades. Las versiones de `test` y `prod` que estaban desplegadas eran anteriores; la próxima promoción lleva ya las imágenes corregidas. Evidencia en `tero-infra/docs/evidencias/sprint4/` (DEVOPS-46).
+
+Lo mismo pasó en el CI: el 27/11 Trivy image frenó la imagen de cart por CVE-2025-6020 (`libpam`), publicada después de la imagen base. Desde entonces las 4 imágenes que parten de Alpine o Debian aplican los parches del sistema en cada build.
 
 ## 7. Recomendaciones
 
