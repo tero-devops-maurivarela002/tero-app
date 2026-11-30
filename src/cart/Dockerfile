@@ -6,7 +6,9 @@ ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# --require-hashes: cada paquete tiene que coincidir con el hash de requirements.txt.
+# --only-binary :all:: solo wheels, nunca se ejecuta un setup.py al instalar.
+RUN pip install --only-binary :all: --require-hashes -r requirements.txt
 
 # ---- Etapa 2: ejecutar ----
 FROM python:3.12.16-slim-bookworm
