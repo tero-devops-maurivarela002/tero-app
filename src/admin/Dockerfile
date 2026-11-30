@@ -4,7 +4,9 @@
 FROM node:22.23.5-alpine3.24 AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# --ignore-scripts: no ejecuta scripts de instalación de las dependencias (un paquete
+# comprometido no puede correr código en el build). Ninguna dependencia los necesita.
+RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
@@ -13,7 +15,7 @@ RUN npm run build
 FROM node:22.23.5-alpine3.24 AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 # ---- Etapa 3: ejecutar ----
 FROM node:22.23.5-alpine3.24

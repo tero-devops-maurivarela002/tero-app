@@ -84,5 +84,5 @@ trivy fs . --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed
    - Go: `go get <modulo>@<version> && go mod tidy`
    - npm: `npm install <paquete>@<version>` (o `npm audit fix`)
    - Yarn (checkout): `node .yarn/releases/yarn-4.11.0.cjs up -R <paquete>`
-   - Python: subir la versión en `requirements.txt`. Si es transitiva, regenerar el archivo con `pip freeze` en un venv limpio.
+   - Python: subir la versión en `src/cart/requirements.in` y regenerar `requirements.txt` con hashes: `pip-compile --generate-hashes --allow-unsafe --strip-extras -o requirements.txt requirements.in` (ídem `requirements-dev`).
 3. Correr los tests y levantar el servicio. Si la versión corregida es un **cambio mayor** que rompe la app y el riesgo es bajo, agregar el CVE a `.trivyignore` **con justificación, responsable y fecha de revisión**, y anotarlo en el informe de hallazgos.

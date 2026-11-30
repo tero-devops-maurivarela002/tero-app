@@ -168,7 +168,7 @@ jobs:
       - name: Build (Python)
         if: matrix.lang == 'python'
         run: |
-          pip install -r requirements-dev.txt
+          pip install --only-binary :all: --require-hashes -r requirements-dev.txt
           python -m compileall -q app
 
       - name: Tests unitarios (Python)
@@ -187,7 +187,7 @@ jobs:
       - name: Build (Node)
         if: matrix.lang == 'node'
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
 
       - name: Tests unitarios (Node)

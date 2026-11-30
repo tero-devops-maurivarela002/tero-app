@@ -89,6 +89,18 @@ Lo que **no** apareció y es buena noticia: ninguna inyección SQL. Todas las qu
 | CKV_AWS_394: fijar las zonas de disponibilidad | La red filtra por nombre (`us-east-1a/b/c`): si AWS agrega una zona, no cambia sola |
 | CKV_AWS_150: *deletion protection* del ALB interno | Usa la misma variable que el público (activa en prod) |
 
+### 3.5 Cadena de suministro (SonarCloud, issues de seguridad del código total)
+
+SonarCloud marca 16 issues de seguridad (rating C) en el código total, todos de severidad media y del mismo tipo: **cómo se instalan las dependencias**. Un paquete comprometido en npm o PyPI puede ejecutar código al instalarse, o llegar alterado si no se verifica.
+
+| Regla | Dónde | Remediación |
+|---|---|---|
+| *Omitting `--ignore-scripts` allows lifecycle scripts to run* | `npm ci` en los Dockerfiles de ui y admin y en el CI | `npm ci --ignore-scripts`. Ninguna dependencia de ui ni admin tiene scripts de instalación (`hasInstallScript` no aparece en los `package-lock.json`); build y tests pasan igual |
+| *Omitting `--only-binary :all:` can lead to the execution of setup scripts* | `pip install` en el Dockerfile de cart y en el CI | `--only-binary :all:`: solo wheels, nunca se ejecuta un `setup.py`. Todas las dependencias de cart tienen wheel para Python 3.12 en Linux |
+| *Using dependencies without locking resolved versions* | Ídem | Las versiones ya estaban fijadas; ahora además `requirements.txt` lleva el **hash SHA-256** de cada paquete, generado con `pip-compile --generate-hashes` desde `requirements.in`, y se instala con `--require-hashes` |
+
+Queda un caso: el `pip install semgrep==<versión>` del job `semgrep` del CI. Es una herramienta del pipeline, no entra en ninguna imagen, y la versión está fijada; se acepta en SonarCloud con ese motivo.
+
 ## 4. Hallazgos abiertos (riesgo aceptado, con remediación planificada)
 
 | # | Hallazgo | Fuente | Riesgo | Mitigación actual | Remediación |
