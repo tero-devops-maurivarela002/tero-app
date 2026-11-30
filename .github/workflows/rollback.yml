@@ -1,0 +1,113 @@
+# Rollback manual (DEVOPS-55)
+#
+# Vuelve un ambiente (dev, test o prod) a una versión que ya estuvo publicada,
+# desplegando las imágenes de ECR de ese SHA con el mismo script del CD
+# (scripts/desplegar-ecs.sh). No reconstruye nada: las imágenes son inmutables
+# y se guardan las últimas 30 por repositorio, así que se vuelve exactamente a
+# lo que corría antes.
+#
+# Cómo se usa: Actions -> "Rollback" -> Run workflow -> elegir ambiente y pegar
+# el SHA completo (40 caracteres). En prod el job queda esperando la aprobación
+# del environment "production" (los mismos revisores que un deploy normal).
+#
+# Ver docs/runbooks/rollback.md: cómo encontrar el SHA anterior y qué hacer
+# después (el rollback es un parche de emergencia; la corrección va por PR).
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: 'Ambiente al que se vuelve'
+        type: choice
+        options: [dev, test, prod]
+        required: true
+      sha:
+        description: 'SHA completo (40 caracteres) de la versión a la que se vuelve'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Nunca un rollback al mismo tiempo que un deploy del CI al mismo ambiente:
+# comparte el grupo de concurrencia con deploy-dev / deploy-test / deploy-prod.
+concurrency:
+  group: deploy-${{ inputs.ambiente }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: rollback (${{ inputs.ambiente }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # dev -> dev, test -> test, prod -> production (con required reviewers).
+    environment:
+      name: ${{ inputs.ambiente == 'prod' && 'production' || inputs.ambiente }}
+      url: ${{ steps.deploy.outputs.url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Validar el SHA
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          # Las imágenes se etiquetan con el SHA completo: uno corto no existe en ECR.
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::El SHA tiene que ser el completo (40 caracteres hexadecimales en minúscula)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Credenciales de AWS (AWS Academy)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Versión que corre ahora
+        env:
+          AMBIENTE: ${{ inputs.ambiente }}
+        run: |
+          # Se deja anotado desde qué versión se vuelve (para el informe del incidente).
+          td="$(aws ecs describe-services --cluster "tero-${AMBIENTE}" --services ui \
+            --query 'services[0].taskDefinition' --output text)"
+          img="$(aws ecs describe-task-definition --task-definition "$td" \
+            --query "taskDefinition.containerDefinitions[?name=='ui'] | [0].image" --output text)"
+          echo "Antes del rollback: ${td##*/} -> ${img##*/}"
+          echo "### Rollback de ${AMBIENTE}: antes corría \`${img##*:}\` (${td##*/})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Desplegar la versión anterior + smoke test
+        id: deploy
+        shell: bash
+        env:
+          AMBIENTE: ${{ inputs.ambiente }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          ./scripts/desplegar-ecs.sh "$AMBIENTE" "$SHA" | tee deploy.log
+          { echo "### Ahora corre \`${SHA}\`"; echo '```'; cat deploy.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  verificar:
+    name: verificar (newman solo lectura)
+    # Después del rollback se corre la parte de la colección que no escribe
+    # datos (sirve para los 3 ambientes, también prod).
+    needs: rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node (para correr Newman)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Newman contra el ambiente
+        env:
+          BASE_URL: ${{ needs.rollback.outputs.url }}
+        run: ./scripts/tests-integracion.sh "$BASE_URL" "01 Solo lectura (health y catálogo)"
