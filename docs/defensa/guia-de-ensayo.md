@@ -86,7 +86,7 @@ Consultas útiles: `./scripts/consultar-logs.sh` y [logs-json.md](../observabili
 
 ## 3. Explicar (7 minutos)
 
-El auditor elige dos puntos y pregunta **por qué** y **qué pasaría si cambian las condiciones**. Las respuestas largas están en los [ADRs](../adr/README.md).
+El auditor elige dos puntos y pregunta **por qué** y **qué pasaría si cambian las condiciones**. Todas las decisiones del proyecto, área por área, están en [por-que-de-cada-decision.md](por-que-de-cada-decision.md); las respuestas largas, en los [ADRs](../adr/README.md). Resumen de las más probables:
 
 | Tema | Por qué así | "¿Y si cambia...?" |
 |---|---|---|
