@@ -1,11 +1,11 @@
 # Informe de calidad: interpretación de resultados (DEVOPS-40)
 
-> Fecha de corte: 27/11/2026, sobre `develop` (después del merge de #32).
+> Fecha de corte: 29/11/2026, sobre `develop` (`87af72b`).
 > Cubre las pruebas automáticas (unitarias e integración) y el análisis de código (SonarCloud y Semgrep). Lo de seguridad de dependencias, imágenes e infraestructura está en [informe-seguridad.md](informe-seguridad.md). Los umbrales de cada gate están en [quality-gates.md](quality-gates.md).
 
 ## 1. Resumen en un párrafo
 
-Tero pasó de no tener ningún test ni análisis (assessment, observación D) a un pipeline donde cada cambio pasa por 6 gates antes de construir una imagen, y por los mismos tests de integración contra cada ambiente antes de promoverse. Hoy todos los gates están en verde: los 6 servicios compilan y pasan sus tests unitarios, el flujo de compra completo pasa con Newman (28 de 28 aserciones) en compose, dev y test, Semgrep da 0 hallazgos bloqueantes y el quality gate de SonarCloud pasa en todos los PRs (en el release a prod, 95,1 % de cobertura sobre el código nuevo). La debilidad principal es la **cobertura del código heredado**: entre 26 % y 52 % en los servicios de Go y Python. El gate de Sonar no la castiga porque mide solo el código nuevo, y por eso no lo frena. La recomendación es subirla empezando por los handlers HTTP, que hoy tienen 0 %.
+Tero pasó de no tener ningún test ni análisis (assessment, observación D) a un pipeline donde cada cambio pasa por 6 gates antes de construir una imagen, y por los mismos tests de integración contra cada ambiente antes de promoverse. Hoy todos los gates están en verde: los 6 servicios compilan y pasan sus tests unitarios, el flujo de compra completo pasa con Newman (28 de 28 aserciones) en compose, dev y test, Semgrep da 0 hallazgos bloqueantes y el quality gate de SonarCloud pasa en todos los PRs (93,47 % de cobertura sobre el código nuevo de `develop` al 29/11). La debilidad principal es el **código heredado**: su cobertura está entre 26 % y 52 % en los servicios de Go y Python (39,3 % en total según SonarCloud), y tiene ratings C en seguridad y confiabilidad. El gate de Sonar no la castiga porque mide solo el código nuevo, y por eso no lo frena. La recomendación es subirla empezando por los handlers HTTP, que hoy tienen 0 %.
 
 ## 2. Tests unitarios
 
@@ -47,6 +47,18 @@ Gate **Sonar way**, aplicado al código nuevo: reliability, security y maintaina
 | Release a prod (PR #31): **95,1 % de cobertura sobre el código nuevo**, gate *Passed* | El código que se escribió en el proyecto (logs, middleware, `lifespan` de cart, etc.) sí viene con tests. Es lo que busca *Clean as You Code* |
 | La cobertura **total** del proyecto es baja (sección 2) | Es la deuda del código heredado de Tero. Sonar way no la bloquea a propósito: si lo hiciera, ningún PR pasaría hasta escribir tests para todo lo viejo |
 
+Foto de `develop` al 29/11/2026 (4,3 k líneas de código):
+
+| Vista | Seguridad | Confiabilidad | Mantenibilidad | Cobertura | Duplicación | Gate |
+|---|---|---|---|---|---|---|
+| **Código nuevo** (últimos 14 días) | 3 issues nuevos, 3 aceptados | | | **93,47 %** en 216 líneas nuevas (mínimo 80 %) | 0,0 % en 1,4 k líneas (máximo 3 %) | *Passed* |
+| **Código total** | **C**: 16 issues | **C**: 34 issues | **A**: 6 issues | 39,3 % en 1,1 k líneas a cubrir | 0,0 % | (no aplica al total) |
+
+Evidencia: [DEVOPS-40-sonar-develop-new-code.png](evidencias/sprint4/DEVOPS-40-sonar-develop-new-code.png) y [DEVOPS-40-sonar-develop-overall.png](evidencias/sprint4/DEVOPS-40-sonar-develop-overall.png).
+
+**Cómo se lee:** las dos fotos cuentan la misma historia que la sección 2. Lo que se escribió en el proyecto sale bien (93 % de cobertura, sin duplicación, gate en verde), y lo que vino con Tero queda como deuda **visible**: ratings C en seguridad y confiabilidad, 39 % de cobertura. Sonar way no deja que esa deuda crezca, porque todo cambio nuevo tiene que pasar el gate, pero tampoco obliga a pagarla de una vez. Los 16 issues de seguridad del código total son el primer lugar donde mirar: hay que revisarlos uno por uno y corregirlos o marcarlos como aceptados con su motivo, como los 3 que ya están aceptados.
+
+
 **Limitación encontrada:** el plan Free de SonarCloud solo analiza la rama principal (`develop`) y los PRs. Al crear `release/1.0` el job falló con *"not allowed to access data from non main branches"*. Se resolvió analizando solo en PRs y `develop`, que no pierde control porque el SHA que llega a test y prod es el mismo que ya pasó el gate en `develop` (build once, deploy many). Detalle en [quality-gates.md](quality-gates.md).
 
 ## 5. Semgrep (DEVOPS-34)
@@ -78,5 +90,6 @@ Que un gate frene un cambio es el resultado esperado. Casos reales del proyecto:
 2. **Tests del router de cart** con `TestClient` de FastAPI (ya se usó a mano en DEVOPS-32) y de `postgres_service.py` contra un Postgres efímero.
 3. **Tests de los controladores de Node** (checkout, admin), para que la cobertura de `c8` deje de medir solo los módulos de logging.
 4. **Reglas de JavaScript de navegador en Semgrep**, para que el próximo XSS lo frene el gate.
-5. **Subir gradualmente un umbral de cobertura total** (por ejemplo, no bajar del valor actual) además del gate de código nuevo, para que la deuda no crezca.
-6. Sumar a Newman un caso del admin (login y alta de producto), que hoy no tiene ningún test de integración.
+5. **Bajar la deuda de Sonar del código total:** revisar los 16 issues de seguridad y los 34 de confiabilidad, para que los ratings pasen de C a A.
+6. **Subir gradualmente un umbral de cobertura total** (por ejemplo, no bajar del valor actual) además del gate de código nuevo, para que la deuda no crezca.
+7. Sumar a Newman un caso del admin (login y alta de producto), que hoy no tiene ningún test de integración.
