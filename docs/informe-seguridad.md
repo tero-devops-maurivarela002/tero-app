@@ -121,7 +121,7 @@ Una excepción es un hallazgo que se acepta a conciencia. Todas están **en el c
 | Gitleaks | Commit `56fd8cb` | Secretos del commit inicial, ya rotados (sección 2) | Permanente: el valor no sirve |
 | Gitleaks | `src/checkout/.yarn/releases/` | Binario de Yarn: el `apiKey:"..."` es código de Yarn, no una credencial | Permanente |
 | Gitleaks | `sonar.projectKey` | Es el id **público** del proyecto en SonarCloud; el token real está en GitHub Secrets | Permanente |
-| Escaneo de ECR | 13 HIGH en la imagen de cart (`sqlite3`, `krb5`, `util-linux` de Debian 12) | Debian todavía no publicó la versión corregida: la imagen ya aplica `apt-get upgrade` en cada build, así que en cuanto salga el parche entra solo. Trivy no las muestra porque usa `--ignore-unfixed`. Cart no usa Kerberos ni SQLite: son librerías del sistema base que la app no llama | **07/12/2026**: volver a mirar el escaneo de ECR de la última imagen de cart |
+| Escaneo de ECR | 13 HIGH en la imagen de cart (`sqlite3`, `krb5`, `util-linux` y, desde la imagen del 30/11 (`7be1a17`), `glibc` CVE-2026-84243, de Debian 12) | Debian todavía no publicó la versión corregida: la imagen ya aplica `apt-get upgrade` en cada build, así que en cuanto salga el parche entra solo. Trivy no las muestra porque usa `--ignore-unfixed`. Cart no usa Kerberos ni SQLite: son librerías del sistema base que la app no llama. `glibc` sí la usa (Python depende de ella), así que para esa no vale el argumento de que no se llama: se acepta solo porque no hay versión corregida y no se puede cambiar glibc sin cambiar la imagen base; si el parche no sale antes de la revisión, la alternativa es pasar cart a otra base | **07/12/2026**: volver a mirar el escaneo de ECR de la última imagen de cart |
 | Trivy image | CVE-2026-84782 (`libssl3` en `distroless/base-debian12`, catalog) | Debian publicó el parche pero Google no reconstruyó la imagen, y distroless no permite instalar paquetes. Catalog no usa TLS | **01/12/2026**: sacarla en cuanto la imagen base traiga la versión corregida |
 | Semgrep | `prefer-json-notation` en 4 `HEALTHCHECK` | El `\|\| exit 1` necesita un shell; en forma JSON no funciona | Permanente |
 | Semgrep | `missing-template-string-indicator` en `admin/src/app.ts` | Falso positivo: `'{}'` es un array vacío de Postgres, no un template de JS | Permanente |
@@ -140,7 +140,7 @@ Son dos opiniones independientes (Trivy y ECR, con bases distintas) sobre la **m
 | Imagen | Aviso de ECR | Qué se hizo | Resultado |
 |---|---|---|---|
 | ui, admin, checkout (`node:22.23.5-alpine3.24`) | 1 CRITICAL en `zlib` (CVE-2026-4738), 4 HIGH en `openssl` 3.5.9-r0 | PR #37: `apk upgrade --no-cache` en la etapa final, igual que el `apt-get upgrade` de cart | Imágenes de `87af72b`: **0 hallazgos** en el escaneo de ECR |
-| cart (Debian 12) | 13 HIGH en `sqlite3`, `krb5`, `util-linux` | Sin parche publicado: excepción con fecha de revisión (sección 5) | Sigue en 13 HIGH, 20 MEDIUM, 4 LOW |
+| cart (Debian 12) | 13 HIGH en `sqlite3`, `krb5`, `util-linux` (y `glibc` en la imagen del 30/11) | Sin parche publicado: excepción con fecha de revisión (sección 5) | Sigue en 13 HIGH, 20 MEDIUM, 4 LOW |
 
 Es el caso para el que se agregó la segunda opinión: un escáner solo es tan bueno como su base de vulnerabilidades. Las versiones de `test` y `prod` que estaban desplegadas eran anteriores; la próxima promoción lleva ya las imágenes corregidas. Evidencia en `tero-infra/docs/evidencias/sprint4/` (DEVOPS-46).
 
