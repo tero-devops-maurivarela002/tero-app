@@ -47,6 +47,8 @@ se puede usar a mano desde CloudShell para volver a una versión anterior).
 
 ## Rollback
 
+Paso a paso completo (cómo encontrar el SHA, workflow **Rollback**, verificación y qué hacer después): [runbooks/rollback.md](../runbooks/rollback.md).
+
 - **Automático**: circuit breaker de ECS (si las tareas nuevas no arrancan).
 - **Manual**: volver a correr el script con el SHA anterior (las imágenes son
   inmutables y se guardan las últimas 30 por repositorio):
