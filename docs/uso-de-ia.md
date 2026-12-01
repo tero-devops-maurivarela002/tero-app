@@ -17,23 +17,13 @@ La letra pide **citar las herramientas de IA y el contexto en que se usaron** (g
 | **Sprint 2** (10 al 16/11): CI y gates de calidad y seguridad | Escribió el workflow de CI, los tests unitarios iniciales, la configuración de Gitleaks, Trivy, Semgrep y SonarCloud y su documentación; diagnosticó las fallas de los primeros runs. | Copió los archivos a su repo, commiteó y abrió los PRs (#10 a #17), creó las cuentas y tokens (SonarCloud), corrió la prueba de logs con `LabRole` en el lab. |
 | **Sprints 3 a 5** (desde el 17/11): AWS, Terraform, CD, observabilidad, informes y documentación final | Desde el 17/11, con permiso del autor, **creó las ramas, los commits y los PRs** directamente (siguiendo ADR-001: `feature/DEVOPS-XX-...` a `develop`). Escribió el Terraform, los scripts de CD, la Lambda, los runbooks, los informes y esta documentación. Los commits llevan el trailer `Co-Authored-By: Claude`. | **Revisó cada PR** (con la segunda cuenta de GitHub, como pide la branch protection), decidió cuándo mergear, manejó el lab de AWS Academy (credenciales, prender/apagar, aprobaciones de prod), confirmó los mails de SNS, sacó las capturas de evidencia y movió las tareas en Jira. |
 
-En todo el proyecto la IA también se usó para **explicar conceptos** (para la defensa) y **diagnosticar errores** a partir de logs del pipeline o de AWS.
+En todos los sprints la IA también se usó para:
 
-## Uso por tarea
+- **Guías paso a paso** para probar cada cambio localmente (`docker compose`, tests, `terraform test`) y para hacer las tareas en AWS que solo puede hacer el autor (prender el lab, actualizar credenciales, aprobar en prod, revisar la consola, disparar alarmas a propósito).
+- **Explicar conceptos** y el porqué de cada decisión, como preparación para la defensa.
+- **Diagnosticar errores** a partir de logs del pipeline o de AWS.
 
-| Tarea(s) | Uso de la IA | Cómo se verificó |
-|---|---|---|
-| DEVOPS-21 assessment | Análisis del código de Tero y redacción del documento | Se levantó Tero con `docker compose` y se corrió Gitleaks sobre el historial |
-| DEVOPS-17 ADR-001 | Comparación de estrategias y redacción | Revisión del autor contra la letra y lo visto en clase |
-| DEVOPS-22, 23, 24, 30 | Dockerfiles multi-stage, `.dockerignore`, compose sin puertos, sacar secretos | `docker compose up` local y revisión en los PRs #7 a #9 |
-| DEVOPS-25, 31, 32, 34, 38 | Workflow de CI, tests unitarios, configuración de las herramientas de seguridad y calidad | Runs del pipeline (incluido un run que falla a propósito con Gitleaks), quality gate de SonarCloud en verde |
-| DEVOPS-41 a 45, 36, 26, 33, 35 | Módulos de Terraform, pipeline de Terraform, Checkov, ECR, Trivy image, secretos | `terraform test` sin AWS, `plan` en cada PR, `apply` real en dev, `terraform state pull` sin contraseñas |
-| DEVOPS-27, 28, 29, 39 | CD a ECS, promoción entre ambientes, gates por SHA, colección de Newman | Promoción real de `b92e060` dev → test → prod con aprobación; Newman verde contra cada ambiente |
-| DEVOPS-47, 48, 49, 50, 51 | Logs JSON, dashboard, alarmas y runbooks | Prueba con `LabRole` en el lab, consultas en Logs Insights, alarma disparada a propósito (mail de ALARM y de OK) |
-| DEVOPS-46 | Lambda de alertas de ECR y sus tests | Tests unitarios en el pipeline y prueba real con una imagen vulnerable (mail recibido) |
-| DEVOPS-37, 40 | Informes de seguridad y calidad, remediaciones | Re-escaneo de Trivy y ECR después de cada remediación; números de SonarCloud tomados de la consola por el autor |
-| DEVOPS-52 a 55 | README, diagramas, ADRs, lecciones aprendidas, runbook y workflow de rollback | Diagramas renderizados con mermaid-cli; revisión del autor; workflow de rollback probado en dev |
-| DEVOPS-12 (Jira) | Armado del backlog (épicas, tareas) y la asignación a sprints | Tablero revisado a mano; capturas de inicio y cierre |
+Cómo se verificó cada resultado: con el pipeline (tests, Gitleaks, Semgrep, Trivy, Sonar, Checkov), `terraform plan`/`apply` real, Newman contra cada ambiente, alarmas disparadas a propósito y las capturas de `docs/evidencias/`.
 
 ## Errores de la IA y cómo se detectaron
 
