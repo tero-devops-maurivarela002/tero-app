@@ -20,7 +20,7 @@ La letra pide **citar las herramientas de IA y el contexto en que se usaron** (g
 En todos los sprints la IA también se usó para:
 
 - **Guías paso a paso** para probar cada cambio localmente (`docker compose`, tests, `terraform test`) y para hacer las tareas en AWS que solo puede hacer el autor (prender el lab, actualizar credenciales, aprobar en prod, revisar la consola, disparar alarmas a propósito).
-- **Explicar conceptos** y el porqué de cada decisión, como preparación para la defensa.
+- **Explicar conceptos** y el porqué de cada decisión. Varias decisiones se discutieron entre el autor y la IA antes de tomarlas (por ejemplo, alternativas, costos y límites de AWS Academy), y la elección final fue del autor.
 - **Diagnosticar errores** a partir de logs del pipeline o de AWS.
 
 Cómo se verificó cada resultado: con el pipeline (tests, Gitleaks, Semgrep, Trivy, Sonar, Checkov), `terraform plan`/`apply` real, Newman contra cada ambiente, alarmas disparadas a propósito y las capturas de `docs/evidencias/`.
