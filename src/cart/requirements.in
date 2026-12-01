@@ -1,0 +1,32 @@
+# Dependencias de runtime del servicio cart, TODAS fijadas (incluidas las transitivas).
+# Este archivo es el que se edita. requirements.txt se GENERA a partir de este, con el
+# hash SHA-256 de cada paquete (DEVOPS-37, hallazgos de SonarCloud de cadena de suministro):
+#   pip install pip-tools
+#   pip-compile --generate-hashes --allow-unsafe --strip-extras -o requirements.txt requirements.in
+# Directas: fastapi, uvicorn[standard], pydantic, psycopg2-binary, prometheus-fastapi-instrumentator.
+# Se fijan también las transitivas para que el build sea reproducible y Trivy fs (DEVOPS-32)
+# vea la versión real de cada paquete (por ejemplo starlette, que viene con fastapi).
+
+annotated-doc==0.0.6
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.163.0
+h11==0.16.0
+httptools==0.9.0
+idna==3.20
+opentelemetry-api==1.45.2
+prometheus-fastapi-instrumentator==8.1.0
+prometheus_client==0.26.0
+psycopg2-binary==2.9.13
+pydantic==2.14.3
+pydantic_core==2.50.4
+python-dotenv==1.2.4
+PyYAML==6.0.3
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.54.0
+uvloop==0.23.0
+watchfiles==1.3.0
+websockets==17.4

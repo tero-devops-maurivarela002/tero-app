@@ -79,8 +79,8 @@ jobs:
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl --proto '=https' --tlsv1.2 -sSfL -o "$file" "$base/$file"
-          curl --proto '=https' --tlsv1.2 -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o "$file" "$base/$file"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           grep " $file\$" checksums.txt | sha256sum -c -
           tar -xzf "$file" gitleaks
           ./gitleaks version
@@ -141,7 +141,7 @@ jobs:
       # ---------- Go (catalog, orders) ----------
       - name: Setup Go
         if: matrix.lang == 'go'
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: src/${{ matrix.service }}/go.mod
           cache-dependency-path: src/${{ matrix.service }}/go.sum
@@ -168,7 +168,7 @@ jobs:
       - name: Build (Python)
         if: matrix.lang == 'python'
         run: |
-          pip install -r requirements-dev.txt
+          pip install --only-binary :all: --require-hashes -r requirements-dev.txt
           python -m compileall -q app
 
       - name: Tests unitarios (Python)
@@ -187,7 +187,7 @@ jobs:
       - name: Build (Node)
         if: matrix.lang == 'node'
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
 
       - name: Tests unitarios (Node)
@@ -277,7 +277,7 @@ jobs:
 
       - name: Publicar hallazgos en GitHub Security
         if: always() && hashFiles('semgrep.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: semgrep.sarif
           category: semgrep
@@ -307,6 +307,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # La descarga de GitHub Releases a veces falla con un error transitorio
+      # (visto el 30/11: "curl: (22) ... error: 618"): curl reintenta hasta 5
+      # veces. El checksum se sigue verificando, así que un reintento no cambia
+      # qué binario se instala.
       # Binario con versión fija y checksum verificado, igual que Gitleaks. No usamos
       # aquasecurity/trivy-action: sus tags fueron movidos a código malicioso en un
       # ataque de cadena de suministro (lo cita la regla de Semgrep de DEVOPS-34).
@@ -314,8 +318,8 @@ jobs:
         run: |
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
           file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          curl --proto '=https' --tlsv1.2 -sSfL -o "$file" "$base/$file"
-          curl --proto '=https' --tlsv1.2 -sSfL -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o "$file" "$base/$file"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
           grep " $file\$" checksums.txt | sha256sum -c -
           tar -xzf "$file" trivy
           ./trivy --version
@@ -343,7 +347,7 @@ jobs:
 
       - name: Publicar hallazgos en GitHub Security
         if: always() && hashFiles('trivy-fs.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
@@ -516,8 +520,8 @@ jobs:
         run: |
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
           file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          curl --proto '=https' --tlsv1.2 -sSfL -o "$file" "$base/$file"
-          curl --proto '=https' --tlsv1.2 -sSfL -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o "$file" "$base/$file"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o checksums.txt "$base/trivy_${TRIVY_VERSION}_checksums.txt"
           grep " $file\$" checksums.txt | sha256sum -c -
           tar -xzf "$file" trivy
           ./trivy --version
@@ -542,7 +546,7 @@ jobs:
 
       - name: Publicar hallazgos en GitHub Security
         if: always() && hashFiles('trivy-image.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: trivy-image.sarif
           category: trivy-image-${{ matrix.service }}

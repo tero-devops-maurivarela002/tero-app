@@ -32,6 +32,10 @@ Escaneo local de las imágenes base que usábamos (Trivy 0.76.1, 18/11/2026, sol
 | `gcr.io/distroless/base-debian12:nonroot` (catalog) | 1 | `libssl3` (CVE-2026-84782) | **Excepción** en `.trivyignore`: Debian publicó el parche pero Google todavía no reconstruyó la imagen distroless, y distroless no permite instalar paquetes. Catalog no usa TLS. Revisar el 01/12/2026. |
 | `gcr.io/distroless/static-debian12:nonroot` (orders) | 0 | | |
 
+**27/11/2026: el gate frenó a cart por una CVE nueva.** Salió CVE-2025-6020 (HIGH, `libpam`) con parche en Debian (`1.5.2-6+deb12u3`), pero la imagen `python:3.12.16-slim-bookworm` todavía traía la versión anterior. El Dockerfile de cart ahora corre `apt-get upgrade` en la etapa final, así cada build toma los parches de seguridad de Debian sin esperar a que se publique una imagen base nueva.
+
+**29/11/2026: ECR encontró lo que Trivy no vio.** El escaneo de ECR (Lambda de DEVOPS-46) avisó por 1 CRITICAL en `zlib` y 4 HIGH en `openssl` en ui, admin y checkout, que Trivy no reportaba sobre la misma imagen base. Se agregó `apk upgrade --no-cache` en la etapa final (PR #37), y la imagen siguiente dio 0 hallazgos en ECR. Detalle en el [informe de seguridad](../informe-seguridad.md#6-detección-en-tiempo-de-ejecución-devops-46).
+
 Sacar npm de la imagen final es además *hardening*: si alguien lograra ejecutar código en el contenedor, no tendría un gestor de paquetes para bajar herramientas.
 
 ## Cómo reproducirlo local

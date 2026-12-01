@@ -4,7 +4,9 @@
 FROM node:22.23.5-alpine3.24 AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# --ignore-scripts: no ejecuta scripts de instalación de las dependencias (un paquete
+# comprometido no puede correr código en el build). Ninguna dependencia los necesita.
+RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
@@ -13,7 +15,7 @@ RUN npm run build
 FROM node:22.23.5-alpine3.24 AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 # ---- Etapa 3: ejecutar ----
 FROM node:22.23.5-alpine3.24
@@ -21,6 +23,9 @@ ENV NODE_ENV=production PORT=8080
 # En ejecución solo hace falta "node": se sacan npm, npx, yarn y corepack que trae
 # la imagen oficial. Tenían CVEs HIGH propios (Trivy image, DEVOPS-33) y además
 # son herramientas que un atacante podría usar dentro del contenedor.
+# Parches de seguridad de Alpine publicados después de la imagen base: el escaneo
+# de ECR (DEVOPS-46) avisó por zlib y openssl en la imagen del 29/11/2026.
+RUN apk upgrade --no-cache
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 WORKDIR /app
